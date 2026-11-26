@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" width="960" height="600" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <title>ExRabbitPool supervision hierarchy</title>
+  <desc>Supervision tree: an application supervisor starts the PoolSupervisor, a transient queue setup worker and the consumers. The PoolSupervisor starts one poolboy pool per connection pool; each pool holds connection workers, and each worker owns one AMQP connection and a pool of channels that clients check out and check in.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#475569"/>
+    </marker>
+    <marker id="arrow-dash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#b45309"/>
+    </marker>
+  </defs>
+
+  <rect width="960" height="600" fill="#ffffff"/>
+  <text x="480" y="30" text-anchor="middle" font-size="18" font-weight="600" fill="#0f172a">ExRabbitPool: supervision hierarchy</text>
+
+  <!-- Level 0: application supervisor -->
+  <rect x="330" y="50" width="300" height="46" rx="8" fill="#f1f5f9" stroke="#64748b" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="480" y="71" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">Your application supervisor</text>
+  <text x="480" y="88" text-anchor="middle" font-size="11" fill="#475569">starts the pieces below</text>
+
+  <!-- Level 1 -->
+  <rect x="40" y="150" width="270" height="62" rx="8" fill="#dbeafe" stroke="#2563eb" stroke-width="1.5"/>
+  <text x="175" y="174" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">ExRabbitPool.PoolSupervisor</text>
+  <text x="175" y="193" text-anchor="middle" font-size="11" fill="#334155">one_for_one, one child per connection pool</text>
+
+  <rect x="345" y="150" width="270" height="62" rx="8" fill="#e2e8f0" stroke="#64748b" stroke-width="1.5"/>
+  <text x="480" y="174" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">Worker.SetupQueue</text>
+  <text x="480" y="193" text-anchor="middle" font-size="11" fill="#334155">transient, runs once and returns :ignore</text>
+
+  <rect x="650" y="150" width="270" height="62" rx="8" fill="#dcfce7" stroke="#16a34a" stroke-width="1.5"/>
+  <text x="785" y="174" text-anchor="middle" font-size="14" font-weight="600" fill="#0f172a">Consumers</text>
+  <text x="785" y="193" text-anchor="middle" font-size="11" fill="#334155">use ExRabbitPool.Consumer (GenServer)</text>
+
+  <path d="M480 96 L480 120 L175 120 L175 148" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M480 96 L480 148" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M480 96 L480 120 L785 120 L785 148" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Level 2: poolboy pools -->
+  <rect x="40" y="270" width="190" height="62" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="135" y="294" text-anchor="middle" font-size="13" font-weight="600" fill="#0f172a">poolboy pool A</text>
+  <text x="135" y="312" text-anchor="middle" font-size="11" fill="#334155">e.g. producers, strategy :fifo</text>
+
+  <rect x="250" y="270" width="190" height="62" rx="8" fill="#ede9fe" stroke="#7c3aed" stroke-width="1.5"/>
+  <text x="345" y="294" text-anchor="middle" font-size="13" font-weight="600" fill="#0f172a">poolboy pool B</text>
+  <text x="345" y="312" text-anchor="middle" font-size="11" fill="#334155">e.g. consumers, strategy :fifo</text>
+
+  <path d="M175 212 L175 240 L135 240 L135 268" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M175 212 L175 240 L345 240 L345 268" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Level 3: connection workers -->
+  <rect x="40" y="390" width="190" height="62" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="135" y="414" text-anchor="middle" font-size="13" font-weight="600" fill="#0f172a">RabbitConnection × N</text>
+  <text x="135" y="432" text-anchor="middle" font-size="11" fill="#334155">GenServer, traps exits</text>
+
+  <rect x="250" y="390" width="190" height="62" rx="8" fill="#fef3c7" stroke="#d97706" stroke-width="1.5"/>
+  <text x="345" y="414" text-anchor="middle" font-size="13" font-weight="600" fill="#0f172a">RabbitConnection × N</text>
+  <text x="345" y="432" text-anchor="middle" font-size="11" fill="#334155">GenServer, traps exits</text>
+
+  <path d="M135 332 L135 388" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M345 332 L345 388" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Level 4: what a worker owns -->
+  <rect x="40" y="500" width="400" height="74" rx="8" fill="#ffffff" stroke="#d97706" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="240" y="522" text-anchor="middle" font-size="12" font-weight="600" fill="#0f172a">Each worker owns (linked to it)</text>
+  <rect x="58" y="532" width="170" height="30" rx="6" fill="#fff7ed" stroke="#d97706"/>
+  <text x="143" y="552" text-anchor="middle" font-size="11" fill="#0f172a">1 AMQP connection</text>
+  <rect x="252" y="532" width="170" height="30" rx="6" fill="#fff7ed" stroke="#d97706"/>
+  <text x="337" y="552" text-anchor="middle" font-size="11" fill="#0f172a">pool of M channels</text>
+  <path d="M135 452 L135 498" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <path d="M345 452 L345 498" fill="none" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Clients: check out / check in -->
+  <rect x="560" y="390" width="360" height="110" rx="8" fill="#f8fafc" stroke="#b45309" stroke-width="1.5"/>
+  <text x="740" y="414" text-anchor="middle" font-size="13" font-weight="600" fill="#0f172a">Client processes</text>
+  <text x="740" y="436" text-anchor="middle" font-size="11" fill="#334155">ExRabbitPool.with_channel(pool_id, fun)</text>
+  <text x="740" y="454" text-anchor="middle" font-size="11" fill="#334155">checkout_channel / checkin_channel</text>
+  <text x="740" y="476" text-anchor="middle" font-size="11" fill="#334155">the worker monitors the client and takes the</text>
+  <text x="740" y="490" text-anchor="middle" font-size="11" fill="#334155">channel back if the client crashes</text>
+  <path d="M560 440 L444 440" fill="none" stroke="#b45309" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-dash)"/>
+  <path d="M785 212 L785 388" fill="none" stroke="#b45309" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-dash)"/>
+  <text x="797" y="300" font-size="11" fill="#b45309">consumers check out</text>
+  <text x="797" y="314" font-size="11" fill="#b45309">a channel to consume</text>
+
+  <!-- Legend -->
+  <line x1="560" y1="545" x2="600" y2="545" stroke="#475569" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="610" y="549" font-size="11" fill="#334155">supervises / owns</text>
+  <line x1="740" y1="545" x2="780" y2="545" stroke="#b45309" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow-dash)"/>
+  <text x="790" y="549" font-size="11" fill="#334155">uses (check out / check in)</text>
+</svg>

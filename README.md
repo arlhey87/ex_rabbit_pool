@@ -6,10 +6,28 @@ A RabbitMQ connection pooling library written in Elixir
 
 Yes!, but this is not yet another amqp framework, the whole purpose of this lib is to implement just the pooling side of rabbitmq connections which is now **feature complete**, we still need to finish some TODOs and improvements inside the lib but we are not planning to add any new features to it, but if you think there is something left in this regards please don't hesitate to create a ticket so we can discuss it.
 
+## About this fork
+
+This is a fork of [esl/ex_rabbit_pool](https://github.com/esl/ex_rabbit_pool), whose last upstream commit is from February 2021 (Hex package `1.0.3`, September 2019). The pooling code is the upstream one; this fork only changes:
+
+- **`amqp ~> 4.1.0`** (instead of `~> 1.1`), and `:lager` / `:amqp` are no longer listed in `extra_applications`. The old `credo` requirement is commented out.
+- **No more compiler warnings** on recent Elixir: the clauses that later do `%State{state | ...}` now match `%State{}` in their head (`RabbitConnection` and the `ExRabbitPool.Consumer` macro), and `Logger.warning/1` replaces the deprecated `Logger.warn/1`. There is no behaviour change.
+
+Used as a dependency it compiles without warnings on Elixir 1.20 with OTP 27. If your project also depends on `rabbit_common` 3.x, remove that `override`: `amqp 4.1` brings `amqp_client` and `rabbit_common` 4.0.
+
 ## Installation
 
-If [available in Hex](https://hex.pm/docs/publish), the package can be installed
-by adding `ex_rabbit_pool` to your list of dependencies in `mix.exs`:
+From this fork, pinned to a commit:
+
+```elixir
+def deps do
+  [
+    {:ex_rabbit_pool, github: "arlhey87/ex_rabbit_pool", ref: "1eeeb74c3a1bda7667fd9d9c3b70912ec85fa554"}
+  ]
+end
+```
+
+The original package from Hex (uses `amqp` 1.x):
 
 ```elixir
 def deps do
@@ -18,6 +36,8 @@ def deps do
   ]
 end
 ```
+
+The links below refer to the upstream project:
 
 - [![Coverage Status](https://coveralls.io/repos/github/esl/ex_rabbit_pool/badge.svg?branch=master)](https://coveralls.io/github/esl/ex_rabbit_pool?branch=master)
 
@@ -80,7 +100,9 @@ $> docker container rm roger_rabbit
 
 ## Supervision hierarchy
 
-![supervisor diagram](https://user-images.githubusercontent.com/1157892/52127565-681b8400-2600-11e9-8c37-34287e4c9b2c.png)
+![Supervision hierarchy](docs/supervision.svg)
+
+A `PoolSupervisor` starts one poolboy pool per entry of `:connection_pools`. Each pool holds `RabbitConnection` workers; every worker owns one AMQP connection and a pool of channels that clients check out and check in (see `ExRabbitPool.with_channel/2`). `Worker.SetupQueue` declares the configured queues once at start, and consumers (`use ExRabbitPool.Consumer`) check out a channel from a pool to consume.
 
 ## Setting Up Multiple Connection pools
 
