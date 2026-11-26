@@ -30,15 +30,15 @@ defmodule BugsBunny.MixProject do
   def application do
     [
       # https://github.com/pma/amqp/issues/90
-      extra_applications: [:lager, :logger, :amqp]
+      extra_applications: [:logger]
     ]
   end
 
   defp deps do
     [
-      {:amqp, "~> 1.1"},
+      {:amqp, "~> 4.1.0"},
       {:poolboy, "~> 1.5"},
-      {:credo, "~> 1.0.0", only: [:dev, :test], runtime: false},
+      #{:credo, "~> 1.7.7", only: [:dev, :test], runtime: false},
       {:ex_doc, "~> 0.18", only: :dev, runtime: false},
       {:excoveralls, "~> 0.10.4", only: [:dev, :test], runtime: false}
     ]
