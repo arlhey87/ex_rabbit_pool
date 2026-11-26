@@ -107,7 +107,7 @@ defmodule ExRabbitPool.Worker.RabbitConnection do
   end
 
   @impl true
-  def handle_call(:checkout_channel, _from, %{channels: []} = state) do
+  def handle_call(:checkout_channel, _from, %State{channels: []} = state) do
     {:reply, {:error, :out_of_channels}, state}
   end
 
@@ -117,7 +117,7 @@ defmodule ExRabbitPool.Worker.RabbitConnection do
   def handle_call(
         :checkout_channel,
         {from_pid, _ref},
-        %{channels: [channel | rest], monitors: monitors} = state
+        %State{channels: [channel | rest], monitors: monitors} = state
       ) do
     monitor_ref = Process.monitor(from_pid)
     new_monitors = Map.put_new(monitors, channel.pid, monitor_ref)
@@ -129,7 +129,7 @@ defmodule ExRabbitPool.Worker.RabbitConnection do
   # they are now in charge of handling channel crashes, connection closing,
   # channel closing, etc.
   @impl true
-  def handle_call(:create_channel, _from, %{connection: conn, adapter: adapter} = state) do
+  def handle_call(:create_channel, _from, %State{connection: conn, adapter: adapter} = state) do
     result = start_channel(adapter, conn)
     {:reply, result, state}
   end
@@ -145,7 +145,7 @@ defmodule ExRabbitPool.Worker.RabbitConnection do
   @impl true
   def handle_cast(
         {:checkin_channel, %{pid: pid}},
-        %{connection: conn, adapter: adapter, channels: channels, monitors: monitors} = state
+        %State{connection: conn, adapter: adapter, channels: channels, monitors: monitors} = state
       ) do
     # only start a new channel when checkin back a channel that isn't removed yet
     # this can happen when a channel crashed or is closed when a client holds it
@@ -169,7 +169,7 @@ defmodule ExRabbitPool.Worker.RabbitConnection do
   end
 
   @impl true
-  def handle_info(:connect, %{adapter: adapter, config: config} = state) do
+  def handle_info(:connect, %State{adapter: adapter, config: config} = state) do
     # TODO: add exponential backoff for reconnects
     # TODO: stop the worker when we couldn't reconnect several times
     case adapter.open_connection(config) do
@@ -204,7 +204,7 @@ defmodule ExRabbitPool.Worker.RabbitConnection do
 
   # Connection crashed/closed
   @impl true
-  def handle_info({:EXIT, pid, reason}, %{connection: %{pid: pid}, config: config} = state) do
+  def handle_info({:EXIT, pid, reason}, %State{connection: %{pid: pid}, config: config} = state) do
     Logger.error("[Rabbit] connection lost, attempting to reconnect reason: #{inspect(reason)}")
     # TODO: use exponential backoff to reconnect
     # TODO: use circuit breaker to fail fast
@@ -216,7 +216,7 @@ defmodule ExRabbitPool.Worker.RabbitConnection do
   @impl true
   def handle_info(
         {:EXIT, pid, reason},
-        %{connection: nil, channels: channels, monitors: monitors} = state
+        %State{connection: nil, channels: channels, monitors: monitors} = state
       ) do
     Logger.error("[Rabbit] connection lost, removing channel reason: #{inspect(reason)}")
     new_channels = remove_channel(channels, pid)
@@ -228,9 +228,9 @@ defmodule ExRabbitPool.Worker.RabbitConnection do
   @impl true
   def handle_info(
         {:EXIT, pid, reason},
-        %{channels: channels, connection: conn, adapter: adapter, monitors: monitors} = state
+        %State{channels: channels, connection: conn, adapter: adapter, monitors: monitors} = state
       ) do
-    Logger.warn("[Rabbit] channel lost reason: #{inspect(reason)}")
+    Logger.warning("[Rabbit] channel lost reason: #{inspect(reason)}")
     # don't start a new channel if crashed channel doesn't belongs to the pool
     # anymore, this can happen when a channel crashed or is closed when a client holds it
     # so we get an `:EXIT` message and a `:checkin_channel` message in no given
@@ -257,7 +257,7 @@ defmodule ExRabbitPool.Worker.RabbitConnection do
   @impl true
   def handle_info(
         {:DOWN, down_ref, :process, _, _},
-        %{channels: channels, monitors: monitors, adapter: adapter, connection: conn} = state
+        %State{channels: channels, monitors: monitors, adapter: adapter, connection: conn} = state
       ) do
     find_monitor(monitors, down_ref)
     |> case do

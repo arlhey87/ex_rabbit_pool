@@ -83,7 +83,7 @@ defmodule ExRabbitPool.Consumer do
       # takes a channel out of it channel pool, if there is one available subscribe
       # itself as a consumer process.
       def do_connect(state) do
-        %{pool_id: pool_id} = state
+        %State{pool_id: pool_id} = state
 
         pool_id
         |> ExRabbitPool.get_connection_worker()
@@ -94,7 +94,7 @@ defmodule ExRabbitPool.Consumer do
       @impl true
       def handle_info(
             {:DOWN, monitor, :process, chan_pid, reason},
-            %{monitor: monitor, channel: %{pid: chan_pid}, config: config} = state
+            %State{monitor: monitor, channel: %{pid: chan_pid}, config: config} = state
           ) do
         schedule_connect(config)
         {:noreply, %State{state | monitor: nil, consumer_tag: nil, channel: nil}}
@@ -108,7 +108,7 @@ defmodule ExRabbitPool.Consumer do
       @impl true
       def handle_info(
             {:basic_consume_ok, %{consumer_tag: consumer_tag}},
-            %{consumer_tag: consumer_tag} = state
+            %State{consumer_tag: consumer_tag} = state
           ) do
         case basic_consume_ok(state, consumer_tag) do
           :ok ->
@@ -143,7 +143,7 @@ defmodule ExRabbitPool.Consumer do
       @impl true
       def handle_info(
             {:basic_cancel, %{consumer_tag: consumer_tag, no_wait: no_wait}},
-            %{consumer_tag: consumer_tag} = state
+            %State{consumer_tag: consumer_tag} = state
           ) do
         case basic_cancel(state, consumer_tag, no_wait) do
           :ok ->
@@ -158,7 +158,7 @@ defmodule ExRabbitPool.Consumer do
       @impl true
       def handle_info(
             {:basic_cancel_ok, %{consumer_tag: consumer_tag}},
-            %{consumer_tag: consumer_tag} = state
+            %State{consumer_tag: consumer_tag} = state
           ) do
         case basic_cancel_ok(state, consumer_tag) do
           :ok ->
@@ -173,7 +173,7 @@ defmodule ExRabbitPool.Consumer do
       # process and monitors it handle crashes and reconnections
       defp handle_channel_checkout(
              {:ok, %{pid: channel_pid} = channel},
-             %{config: config, queue: queue, adapter: adapter} = state
+             %State{config: config, queue: queue, adapter: adapter} = state
            ) do
         with :ok <- setup_channel(state, channel),
              {:ok, consumer_tag} <- adapter.consume(channel, queue, self(), config) do
@@ -187,7 +187,7 @@ defmodule ExRabbitPool.Consumer do
       end
 
       # When there was an error checking out a channel, retry in a configured interval
-      defp handle_channel_checkout({:error, reason}, %{config: config} = state) do
+      defp handle_channel_checkout({:error, reason}, %State{config: config} = state) do
         schedule_connect(config)
         {:noreply, state}
       end
