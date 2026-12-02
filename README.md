@@ -12,17 +12,18 @@ This is a fork of [esl/ex_rabbit_pool](https://github.com/esl/ex_rabbit_pool), w
 
 - **`amqp ~> 4.1.0`** (instead of `~> 1.1`), and `:lager` / `:amqp` are no longer listed in `extra_applications`. The old `credo` requirement is commented out.
 - **No more compiler warnings** on recent Elixir: the clauses that later do `%State{state | ...}` now match `%State{}` in their head (`RabbitConnection` and the `ExRabbitPool.Consumer` macro), and `Logger.warning/1` replaces the deprecated `Logger.warn/1`. There is no behaviour change.
+- **No type warnings in consumers** (`v1.0.3-fork.2`): the `ExRabbitPool.Consumer` macro calls `basic_deliver/3` and the other callbacks through `apply/3`. On Elixir 1.20, a consumer whose callback always returns `:ok` made the `{:stop, reason}` and `_` branches of the generated `handle_info/2` warn as unreachable. Same functions, same behaviour.
 
 Used as a dependency it compiles without warnings on Elixir 1.20 with OTP 27. If your project also depends on `rabbit_common` 3.x, remove that `override`: `amqp 4.1` brings `amqp_client` and `rabbit_common` 4.0.
 
 ## Installation
 
-From this fork, pinned to a commit:
+From this fork, pinned to a tag:
 
 ```elixir
 def deps do
   [
-    {:ex_rabbit_pool, github: "arlhey87/ex_rabbit_pool", ref: "1eeeb74c3a1bda7667fd9d9c3b70912ec85fa554"}
+    {:ex_rabbit_pool, github: "arlhey87/ex_rabbit_pool", tag: "v1.0.3-fork.2"}
   ]
 end
 ```

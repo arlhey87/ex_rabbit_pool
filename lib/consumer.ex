@@ -105,12 +105,14 @@ defmodule ExRabbitPool.Consumer do
       ################################
 
       # Confirmation sent by the broker after registering this process as a consumer
+      # Callbacks are called through apply/3 so the type checker does not narrow their return
+      # to one implementation (e.g. always :ok) and flag the other branches as unreachable.
       @impl true
       def handle_info(
             {:basic_consume_ok, %{consumer_tag: consumer_tag}},
             %State{consumer_tag: consumer_tag} = state
           ) do
-        case basic_consume_ok(state, consumer_tag) do
+        case apply(__MODULE__, :basic_consume_ok, [state, consumer_tag]) do
           :ok ->
             {:noreply, state}
 
@@ -127,7 +129,7 @@ defmodule ExRabbitPool.Consumer do
       # Basic.publish or additional info set by the broker;
       @impl true
       def handle_info({:basic_deliver, payload, meta}, state) do
-        case basic_deliver(state, payload, meta) do
+        case apply(__MODULE__, :basic_deliver, [state, payload, meta]) do
           :ok ->
             {:noreply, state}
 
@@ -145,7 +147,7 @@ defmodule ExRabbitPool.Consumer do
             {:basic_cancel, %{consumer_tag: consumer_tag, no_wait: no_wait}},
             %State{consumer_tag: consumer_tag} = state
           ) do
-        case basic_cancel(state, consumer_tag, no_wait) do
+        case apply(__MODULE__, :basic_cancel, [state, consumer_tag, no_wait]) do
           :ok ->
             {:stop, :shutdown, state}
 
@@ -160,7 +162,7 @@ defmodule ExRabbitPool.Consumer do
             {:basic_cancel_ok, %{consumer_tag: consumer_tag}},
             %State{consumer_tag: consumer_tag} = state
           ) do
-        case basic_cancel_ok(state, consumer_tag) do
+        case apply(__MODULE__, :basic_cancel_ok, [state, consumer_tag]) do
           :ok ->
             {:stop, :normal, state}
 
